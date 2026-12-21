@@ -1,0 +1,54 @@
+# 在 Laravel Rust 中導入後量子密碼與演算法敏捷性：以模擬交易系統為例
+
+*Post-Quantum Cryptography and Algorithm Agility in Laravel Rust: A Trading System Case Study*
+
+本專題在台股模擬交易系統 [trade-system](https://github.com/chyhhwen/trade-system)
+（Laravel Rust + React + MySQL）中導入後量子密碼，量測實際成本，
+並設計一套能更換演算法、又不影響舊資料的機制。
+
+## 為什麼做這個
+
+- **機密性**：現在被截收的 TLS 流量，未來可能被量子電腦解開
+  （Harvest Now, Decrypt Later）。
+- **真實性**：Ed25519 等傳統簽章未來可能被偽造，影響需要長期保存的紀錄。
+- **敏捷性**：Laravel Rust 更換 `APP_CIPHER` 後，舊密文就無法解密，
+  缺少逐步更換演算法的機制。
+
+## 進度
+
+| 階段 | 內容 | 狀態 |
+|---|---|---|
+| 一 | 基準量測：簽章與金鑰交換的延遲、大小 | Windows 已量測，Linux 未量 |
+| 二 | TLS 遷移：對外連線與反向代理 | 未開始 |
+| 三 | 標記格式與委託單稽核簽章 | 未開始 |
+| 四 | 演算法遷移：密文重新加密、簽章加簽 | 未開始 |
+
+研究問題、威脅模型、量測方法與限制，見 [planning.md](planning.md)。
+
+## 執行基準量測
+
+需要 Rust 1.99 以上；Windows 另外需要 Visual Studio Build Tools 的 C++ 工具。
+
+```shell
+cd bench
+cargo test --release
+cargo run --release
+```
+
+- 測試會讓 aws-lc-rs 與 RustCrypto 互相驗證，確認兩邊算的是同一個演算法。
+- 量測約一分鐘，會覆寫 `bench/results/`：[report.md](bench/results/report.md)
+  是彙整表格，`latency.csv` 是每輪數據。
+- 量測前先關掉吃 CPU 的程式。報告的「輪間變異」超過 10% 時，p95 和 p99 不可靠。
+- 可以指定輪數、每輪樣本數和輸出資料夾：`cargo run --release -- 10 500 results`
+
+> aws-lc-rs 在 Windows 不使用 ML-KEM、ML-DSA、Curve25519 的組合語言，只跑 C 版本。
+> Windows 的結果不能用來推論 Linux 上的表現。
+
+## 使用限制
+
+本專題只做量測與設計，**不建議直接用於正式環境**。
+部分後量子實作仍是 0.x 版，或未經獨立稽核。
+
+## 授權
+
+[MIT](LICENSE)

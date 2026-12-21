@@ -1,0 +1,19 @@
+[package]
+name = "pqc-bench"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[dependencies]
+# prebuilt-nasm：Windows 沒裝 NASM 時用官方預編譯的組合語言，不影響演算法實作
+aws-lc-rs = { version = "=1.20.0", features = ["prebuilt-nasm"] }
+ed25519-dalek = { version = "=3.0.0", features = ["rand_core"] }
+getrandom = { version = "0.4", features = ["sys_rng"] }
+ml-dsa = "=0.1.3"
+ml-kem = { version = "=0.3.8", features = ["getrandom"] }
+x25519-dalek = { version = "=3.0.0", features = ["getrandom", "reusable_secrets"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

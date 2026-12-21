@@ -1,0 +1,3 @@
+# 編譯輸出放到 cargo 快取，避免 OneDrive 同步幾百 MB 的檔案
+[build]
+build-dir = "{cargo-cache-home}/build/pqc-bench"

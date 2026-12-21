@@ -68,13 +68,16 @@
 
 - 簽章：Ed25519、ML-DSA-44／65／87、Ed25519 + ML-DSA-65 混合簽章
 - 金鑰交換：X25519、ML-KEM-768、X25519MLKEM768（混合）
-- 實作：aws-lc-rs（ML-DSA 使用 `unstable` feature）、
-  RustCrypto `ml-dsa` 與 `ml-kem`
+- 實作：aws-lc-rs；RustCrypto `ml-dsa`、`ml-kem`，
+  搭配 dalek 的 `ed25519-dalek`、`x25519-dalek`
+- 平台：Windows 與 Linux 各量一次。aws-lc-rs 在 Windows 不使用 ML-KEM、ML-DSA、
+  Curve25519 的組合語言，RQ2 的結論要以 Linux 為準
 - 量測項目：
   - 產生金鑰、簽章、驗章、封裝、解封裝的延遲（中位數、p95、p99）
   - 公鑰、私鑰、簽章、KEM 密文的大小（bytes）
-- 控制變因：固定 CPU 頻率、release build、預熱、
-  每組重複 N 次（N 待填，由前導測試的變異程度決定）
+- 控制變因：release build、預熱、固定在同一個核心、每輪換起始順序；
+  每項操作 10 輪 × 500 次，並報告輪間變異
+- ML-DSA 簽章兩邊都用隨機化模式；驗章分成「含解析公鑰」與「公鑰已載入」
 - 輸出：腳本直接印出 Markdown 表格，不手抄數字
 
 ### 階段二：TLS 遷移（RQ3）
@@ -93,7 +96,8 @@
 
 - 冷編譯與增量編譯的時間
 - release 執行檔大小
-- 建置需求（aws-lc-sys 需要 C 編譯器與 CMake）
+- 建置需求（階段一在 Windows 開 `prebuilt-nasm`，只需要 C 編譯器，
+  不用裝 CMake 與 NASM）
 
 ### 階段三：標記格式與委託單稽核簽章（RQ1、RQ4）
 
@@ -139,8 +143,8 @@
 | Rust | ≥ 1.99（Laravel Rust 的最低要求） |
 | 資料庫 | MySQL 8.4 LTS |
 | 反向代理 | nginx + OpenSSL 3.5（對照組：OpenSSL 3.0） |
-| 硬體 | （待填：CPU 型號、核心數、記憶體） |
-| 作業系統 | （待填） |
+| 硬體 | AMD Ryzen 5 5600（6 核心 12 執行緒）、32 GB 記憶體 |
+| 作業系統 | Windows 11 Home（10.0.26300）；Linux（待填） |
 
 ## 6. 預期成果
 
@@ -168,8 +172,8 @@
 
 - **Laravel Rust 仍是 0.x**：1.0 之前的版本可能有不相容的變更。
   做法：鎖定 `Cargo.lock`，報告中註明使用的版本。
-- **ML-DSA API 不穩定**：aws-lc-rs 的 ML-DSA 放在 `unstable` 模組，
-  RustCrypto `ml-dsa` 也還是 0.x。
+- **ML-DSA API 可能變動**：aws-lc-rs 從 1.18 起已列為穩定 API，
+  但 RustCrypto `ml-dsa` 還是 0.x。版本固定在 `bench/Cargo.toml`。
 - **實作未經稽核**：RustCrypto `ml-kem` 的頁面明寫從未經過獨立稽核。
   本研究只做量測與設計，不主張可直接上線。
 - **對方伺服器不一定支援**：TWSE 等 API 若不支援後量子群組，
