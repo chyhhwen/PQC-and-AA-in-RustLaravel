@@ -21,7 +21,7 @@
 | 一 | 基準量測：簽章與金鑰交換的延遲、大小 | Windows 已量測，Linux 未量 |
 | 二 | TLS 遷移：對外連線與反向代理 | 程式與量測腳本完成，正式數字未量 |
 | 三 | 標記格式與委託單稽核簽章 | 程式與量測腳本完成，正式數字未量 |
-| 四 | 演算法遷移：密文重新加密、簽章加簽 | 未開始 |
+| 四 | 演算法遷移：密文重新加密、簽章加簽 | 完成 |
 
 研究問題、威脅模型、量測方法與限制，見 [planning.md](planning.md)。
 
@@ -86,6 +86,18 @@ cargo run --release --bin audit -- 公鑰.txt 委託.txt
 ```shell
 TRADE_SYSTEM=/路徑/trade-system bash bench/orders/run.sh
 ```
+
+## 階段四：演算法遷移
+
+程式在 trade-system，指令見它的 README。
+
+- **簽章加簽**：`orders:countersign` 先用舊公鑰驗過，才加上新演算法的簽章，舊簽章留著。
+  稽核時把新舊公鑰放在同一個檔案，`audit` 會兩個都驗。
+- **密文重新加密**：`crypt:migrate` 逐批改成現在的演算法和金鑰，沒有標記的舊密文也能讀。
+
+兩個指令中斷後再跑一次都會接續。
+`laravel::crypt` 的加密器寫死在框架裡，沒有替換的入口，所以標記格式做在應用程式這一層，
+cookie、session 和 `Encrypted<T>` 仍是框架原本的格式。
 
 ## 使用限制
 

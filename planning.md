@@ -134,9 +134,12 @@
 
 ### 階段四：演算法遷移（RQ4）
 
-- 把階段三的標記格式套用到 `laravel::crypt` 的密文，讓解密依標記選擇演算法，
-  新舊演算法可以並存
-- 沒有標記的舊密文，一律當作遷移前設定的演算法（預設 AES-256-CBC 加 MAC）處理
+- `laravel::crypt` 的加密器在啟動時依設定建立，框架沒有替換的入口，所以標記格式
+  做在應用程式這一層；cookie、session、`Encrypted<T>` 要框架支援才能套用
+- 密文的標記是 `v1.crypt.{alg id}.{key id}.`，納入 AEAD 的驗證範圍，解密依標記選擇
+  演算法，新舊演算法可以並存。每種演算法用 HKDF 從 `APP_KEY` 各導出一把金鑰
+- 沒有標記的舊密文，一律交給 `laravel::crypt` 依 `APP_CIPHER`
+  （預設 AES-256-CBC 加 MAC）處理，所以換演算法時不改 `APP_CIPHER`
 - 參考官方的 `users:reencrypt-tokens` 範例，寫一個逐批遷移的 console 指令
 - 簽章遷移採**加簽**而不是覆蓋：先驗證舊簽章，再加上新演算法的簽章，
   保留原始證據
