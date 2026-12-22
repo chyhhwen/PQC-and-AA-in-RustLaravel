@@ -20,7 +20,7 @@
 |---|---|---|
 | 一 | 基準量測：簽章與金鑰交換的延遲、大小 | Windows 已量測，Linux 未量 |
 | 二 | TLS 遷移：對外連線與反向代理 | 程式與量測腳本完成，正式數字未量 |
-| 三 | 標記格式與委託單稽核簽章 | 未開始 |
+| 三 | 標記格式與委託單稽核簽章 | 程式與量測腳本完成，正式數字未量 |
 | 四 | 演算法遷移：密文重新加密、簽章加簽 | 未開始 |
 
 研究問題、威脅模型、量測方法與限制，見 [planning.md](planning.md)。
@@ -65,6 +65,27 @@ OPENSSL30=/路徑/lib OPENSSL35=/路徑/lib bash bench/tls/run-local.sh
 ```
 
 兩個變數是放 `libssl.so.3` 的資料夾，系統內建的那一版可以不設。
+
+## 階段三：委託單簽章
+
+在 trade-system 設定簽章私鑰、匯出公鑰和委託（指令見它的 README），再用這裡的程式驗章。
+它只讀這兩個檔案，不連資料庫，全部通過才會回傳 0：
+
+```shell
+cd bench
+cargo run --release --bin audit -- 公鑰.txt 委託.txt
+```
+
+- 預設不接受只用 Ed25519 的簽章，要接受就加 `--allow ed25519,ml-dsa-65`。
+- 開始簽章以前的舊委託沒有簽章，用 `--from 委託編號` 指定從哪一筆開始檢查。
+- 換過金鑰時，把每把公鑰各放一行。
+
+量成本只能在 Linux 跑，需要 MySQL 8 和 openssl。腳本會建立四個 `pqc_bench_` 開頭的
+資料庫，量完刪掉，結果寫到 `bench/results/linux/orders.md`：
+
+```shell
+TRADE_SYSTEM=/路徑/trade-system bash bench/orders/run.sh
+```
 
 ## 使用限制
 

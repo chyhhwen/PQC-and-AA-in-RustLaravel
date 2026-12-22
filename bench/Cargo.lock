@@ -41,6 +41,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "base64"
+version = "0.23.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
+
+[[package]]
 name = "base64ct"
 version = "1.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -190,6 +196,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2"
 dependencies = [
  "block-buffer",
+ "const-oid",
  "crypto-common",
 ]
 
@@ -445,6 +452,7 @@ name = "pqc-bench"
 version = "0.1.0"
 dependencies = [
  "aws-lc-rs",
+ "base64",
  "ed25519-dalek",
  "getrandom 0.4.4",
  "libc",
@@ -452,6 +460,7 @@ dependencies = [
  "ml-kem",
  "rustls",
  "rustls-platform-verifier",
+ "sha2",
  "socket2",
  "x25519-dalek",
 ]
