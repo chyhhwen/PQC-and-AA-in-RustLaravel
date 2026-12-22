@@ -27,7 +27,7 @@
 
 ## 執行基準量測
 
-需要 Rust 1.99 以上；Windows 另外需要 Visual Studio Build Tools 的 C++ 工具。
+需要 Rust 1.99 以上和 C 編譯器：Windows 用 Visual Studio Build Tools 的 C++ 工具，Linux 用 gcc 或 clang。
 
 ```shell
 cd bench
@@ -36,10 +36,12 @@ cargo run --release
 ```
 
 - 測試會讓 aws-lc-rs 與 RustCrypto 互相驗證，確認兩邊算的是同一個演算法。
-- 量測約一分鐘，會覆寫 `bench/results/`：[report.md](bench/results/report.md)
-  是彙整表格，`latency.csv` 是每輪數據。
+- 量測約一分鐘，會覆寫 `bench/results/` 下該作業系統的資料夾
+  （Windows 的結果：[report.md](bench/results/windows/report.md)）。
+  `report.md` 是彙整表格，`latency.csv` 是每輪數據。
 - 量測前先關掉吃 CPU 的程式。報告的「輪間變異」超過 10% 時，p95 和 p99 不可靠。
-- 可以指定輪數、每輪樣本數和輸出資料夾：`cargo run --release -- 10 500 results`
+- 可以指定輪數、每輪樣本數和輸出資料夾：`cargo run --release -- 10 500 其他資料夾`
+- Linux 會固定在啟動時的核心，要自己選就加 `taskset`：`taskset -c 4 cargo run --release`
 
 > aws-lc-rs 在 Windows 不使用 ML-KEM、ML-DSA、Curve25519 的組合語言，只跑 C 版本。
 > Windows 的結果不能用來推論 Linux 上的表現。

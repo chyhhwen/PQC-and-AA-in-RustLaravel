@@ -1,5 +1,5 @@
 //! 用法：pqc-bench [輪數] [每輪樣本數] [輸出資料夾]
-//! 產生 latency.csv（每輪一列）與 report.md（彙整表格）。
+//! 產生 latency.csv（每輪一列）與 report.md（彙整表格），預設放在 results/<作業系統>。
 
 use std::fmt::Write as _;
 use std::hint::black_box;
@@ -188,9 +188,42 @@ fn pin() -> bool {
     }
 }
 
-#[cfg(not(windows))]
+/// 固定在目前的邏輯核心；要指定核心就用 `taskset -c N` 執行。優先權要 root 才能提高，所以不動。
+#[cfg(target_os = "linux")]
+fn pin() -> bool {
+    unsafe extern "C" {
+        fn sched_getcpu() -> i32;
+        fn sched_setaffinity(pid: i32, size: usize, mask: *const u64) -> i32;
+    }
+    let mut mask = [0u64; 16];
+    // SAFETY: 沒有參數，只回傳核心編號，失敗時是 -1。
+    let Ok(cpu) = usize::try_from(unsafe { sched_getcpu() }) else {
+        return false;
+    };
+    let Some(word) = mask.get_mut(cpu / 64) else {
+        return false;
+    };
+    *word = 1 << (cpu % 64);
+    // SAFETY: mask 在呼叫期間有效，size 就是它的 bytes 數；pid 0 代表目前的執行緒。
+    unsafe { sched_setaffinity(0, size_of_val(&mask), mask.as_ptr()) == 0 }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 fn pin() -> bool {
     false
+}
+
+fn cpu_name() -> String {
+    if let Ok(name) = env::var("PROCESSOR_IDENTIFIER") {
+        return name;
+    }
+    fs::read_to_string("/proc/cpuinfo")
+        .ok()
+        .and_then(|info| {
+            let line = info.lines().find(|l| l.starts_with("model name"))?;
+            Some(line.split_once(':')?.1.trim().to_owned())
+        })
+        .unwrap_or_else(|| "未知".to_owned())
 }
 
 fn versions() -> String {
@@ -215,7 +248,7 @@ fn main() {
     let mut args = env::args().skip(1);
     let rounds: usize = args.next().map_or(10, |a| a.parse().unwrap());
     let samples: usize = args.next().map_or(500, |a| a.parse().unwrap());
-    let out = args.next().unwrap_or_else(|| "results".to_owned());
+    let out = args.next().unwrap_or_else(|| format!("results/{}", env::consts::OS));
     let pinned = pin();
 
     let count = cases().len();
@@ -269,7 +302,7 @@ fn main() {
          中位數、p95、p99 會偏高。\n\n\
          | 演算法 | 操作 | 實作 | 最安靜輪 | 中位數 | p95 | p99 | 輪間變異 |\n|---|---|---|--:|--:|--:|--:|--:|\n",
         versions(),
-        env::var("PROCESSOR_IDENTIFIER").unwrap_or_else(|_| "未知".to_owned()),
+        cpu_name(),
         env::consts::ARCH,
         env::consts::OS,
         PLATFORM_NOTE,
