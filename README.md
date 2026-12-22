@@ -19,7 +19,7 @@
 | 階段 | 內容 | 狀態 |
 |---|---|---|
 | 一 | 基準量測：簽章與金鑰交換的延遲、大小 | Windows 已量測，Linux 未量 |
-| 二 | TLS 遷移：對外連線與反向代理 | 未開始 |
+| 二 | TLS 遷移：對外連線與反向代理 | 程式與量測腳本完成，正式數字未量 |
 | 三 | 標記格式與委託單稽核簽章 | 未開始 |
 | 四 | 演算法遷移：密文重新加密、簽章加簽 | 未開始 |
 
@@ -45,6 +45,26 @@ cargo run --release
 
 > aws-lc-rs 在 Windows 不使用 ML-KEM、ML-DSA、Curve25519 的組合語言，只跑 C 版本。
 > Windows 的結果不能用來推論 Linux 上的表現。
+
+## 階段二：TLS
+
+查 trade-system 用到的三個 API 協商到哪個金鑰交換群組。只做握手，不需要 API 金鑰，
+Windows 和 Linux 都能跑：
+
+```shell
+cd bench
+cargo run --release --bin tls -- probe
+```
+
+量本機握手只能在 Linux 跑，需要 nginx、openssl，以及 OpenSSL 3.0 和 3.5 的函式庫。
+腳本會架兩個只差 OpenSSL 版本的 nginx，量切換前後的握手，結果寫到
+`bench/results/linux/tls.md`：
+
+```shell
+OPENSSL30=/路徑/lib OPENSSL35=/路徑/lib bash bench/tls/run-local.sh
+```
+
+兩個變數是放 `libssl.so.3` 的資料夾，系統內建的那一版可以不設。
 
 ## 使用限制
 

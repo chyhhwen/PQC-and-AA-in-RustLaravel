@@ -1,4 +1,5 @@
 pub mod kem;
+pub mod measure;
 pub mod sig;
 
 use getrandom::SysRng;
